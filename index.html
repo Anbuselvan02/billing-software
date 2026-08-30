@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gold Billing System</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+
+  <!-- Navigation Sidebar -->
+  <aside class="sidebar">
+    <h2>Nav Bar</h2>
+    <button class="nav-btn active" id="btn-nav-new" onclick="switchTab('new-bill')">1. New Bill</button>
+    <button class="nav-btn" id="btn-nav-history" onclick="switchTab('bill-history')">2. Bill History</button>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="main-content">
+    
+    <!-- TAB 1: NEW BILL SECTION -->
+    <div id="tab-new-bill" class="tab-content active">
+
+      <!-- CUSTOM SHOP DETAILS BOX -->
+      <div class="shop-config-card">
+        <h3>Shop / Company Info</h3>
+        <div class="shop-grid">
+          <div class="field-group">
+            <label>Shop Name</label>
+            <input type="text" id="shop-name-input" value="MY GOLD JEWELLERY SHOP" placeholder="Enter Shop Name" />
+          </div>
+          <div class="field-group">
+            <label>Tagline / Contact Line</label>
+            <input type="text" id="shop-sub-input" value="Gold & Silver Merchant | Cell: +91 9876543210" placeholder="Enter Tagline/Phone" />
+          </div>
+        </div>
+      </div>
+
+      <div class="selection-container">
+        <!-- FROM BOX -->
+        <div class="card-box">
+          <h3>From (Consumer/Supplier)</h3>
+          <p class="subtitle">Search or add consumer</p>
+          <div class="search-group">
+            <input type="text" id="from-search-input" placeholder="Type name..." />
+            <button class="btn btn-search" onclick="searchEntity('from')">Search</button>
+          </div>
+          <button class="btn btn-add" onclick="addNewEntity('from')">+ Add New Consumer</button>
+          <div id="from-selected" class="selected-badge">
+            <strong>Selected:</strong> <span id="from-name">None</span><br>
+            <small>Phone: <span id="from-phone">-</span></small><br>
+            <small>Address: <span id="from-address">-</span></small>
+          </div>
+        </div>
+
+        <!-- TO BOX -->
+        <div class="card-box">
+          <h3>To (Customer)</h3>
+          <p class="subtitle">Search or add customer</p>
+          <div class="search-group">
+            <input type="text" id="to-search-input" placeholder="Type name..." />
+            <button class="btn btn-search" onclick="searchEntity('to')">Search</button>
+          </div>
+          <button class="btn btn-add" onclick="addNewEntity('to')">+ Add New Customer</button>
+          <div id="to-selected" class="selected-badge">
+            <strong>Selected:</strong> <span id="to-name">None</span><br>
+            <small>Phone: <span id="to-phone">-</span></small><br>
+            <small>Address: <span id="to-address">-</span></small>
+          </div>
+        </div>
+      </div>
+
+      <!-- BILLING FORM -->
+      <div class="billing-container">
+        <h3>Billing for Gold Purchase</h3>
+        
+        <form id="gold-form" onsubmit="handleFormSubmit(event)" class="billing-grid">
+          <div class="field-group">
+            <label>Item Description</label>
+            <input type="text" id="item-desc" placeholder="e.g. 24K Gold Chain" required />
+          </div>
+
+          <div class="field-group">
+            <label>Quantity (Pcs)</label>
+            <input type="number" id="quantity" value="1" min="1" step="1" placeholder="1" oninput="calculateTotal()" required />
+          </div>
+
+          <div class="field-group">
+            <label>Weight (Grams)</label>
+            <input type="number" id="weight" step="0.01" min="0" placeholder="0.00" oninput="calculateTotal()" required />
+          </div>
+
+          <div class="field-group">
+            <label>Rate per Gram (₹)</label>
+            <input type="number" id="rate" step="0.01" min="0" placeholder="0.00" oninput="calculateTotal()" required />
+          </div>
+
+          <div class="field-group">
+            <label>Subtotal (₹)</label>
+            <input type="text" id="subtotal" readonly placeholder="0.00" />
+          </div>
+
+          <div class="field-group">
+            <label>Tax Rate (%)</label>
+            <input type="number" id="tax-rate" value="3.00" step="0.1" oninput="calculateTotal()" required />
+          </div>
+
+          <div class="field-group">
+            <label>Final Total Amount (₹)</label>
+            <input type="text" id="final-total" readonly placeholder="0.00" />
+          </div>
+
+          <div class="field-group full-width">
+            <button type="submit" class="btn btn-submit">Save & Generate Bill</button>
+          </div>
+        </form>
+
+        <div id="download-group" class="download-group">
+          <button class="btn btn-print" onclick="printBill()">🖨️ Print Current Bill</button>
+          <button class="btn btn-download-pdf" onclick="downloadPDF()">📥 Download PDF</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: BILL HISTORY SECTION -->
+    <div id="tab-bill-history" class="tab-content">
+      <div class="billing-container">
+        <div class="history-header">
+          <h3>Generated Bill History</h3>
+          <input type="text" id="history-search" placeholder="Search by Bill ID or Name..." onkeyup="filterHistory()" />
+        </div>
+
+        <div class="table-responsive">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Bill ID</th>
+                <th>Date</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Item</th>
+                <th>Qty</th>
+                <th>Total (₹)</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body">
+              <tr>
+                <td colspan="8" class="text-center">No bill history available.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- PRINT RECEIPT SECTION -->
+  <div id="printable-bill" class="print-only">
+    <div class="print-header">
+      <h1 id="p-shop-name" class="shop-title">MY GOLD JEWELLERY SHOP</h1>
+      <p id="p-shop-sub" class="shop-subtitle">Gold & Silver Merchant</p>
+      
+      <h2 style="margin-top: 8px;">GOLD PURCHASE INVOICE</h2>
+      <p id="p-bill-id"></p>
+      <p id="p-date"></p>
+    </div>
+    <hr>
+    <div class="print-details">
+      <p><strong>FROM:</strong> <span id="p-from"></span></p>
+      <p>Phone: <span id="p-from-phone"></span> | Address: <span id="p-from-address"></span></p>
+      <br>
+      <p><strong>TO:</strong> <span id="p-to"></span></p>
+      <p>Phone: <span id="p-to-phone"></span> | Address: <span id="p-to-address"></span></p>
+    </div>
+    <hr>
+    <table class="print-table">
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Qty</th>
+          <th>W(g)</th>
+          <th>Rate</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td id="p-item"></td>
+          <td id="p-qty"></td>
+          <td id="p-weight"></td>
+          <td id="p-rate"></td>
+          <td id="p-subtotal"></td>
+        </tr>
+      </tbody>
+    </table>
+    <hr>
+    <div class="print-summary">
+      <p>Subtotal: <span id="p-sub"></span></p>
+      <p>Tax: <span id="p-tax"></span></p>
+      <p class="print-final"><strong>Total: <span id="p-total"></span></strong></p>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
